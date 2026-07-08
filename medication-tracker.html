@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="תרופות">
+<meta name="theme-color" content="#4c6ef5">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>מעקב תרופות</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1a1f36;
+    --muted: #7a8199;
+    --line: #e6e9f0;
+    --green: #16a34a;
+    --green-bg: #dcfce7;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --accent: #4c6ef5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12141c;
+      --card: #1c1f2a;
+      --text: #eef0f6;
+      --muted: #9aa1b5;
+      --line: #2a2e3d;
+      --green: #4ade80;
+      --green-bg: #14351f;
+      --red: #f87171;
+      --red-bg: #3a1717;
+      --accent: #6d8bff;
+    }
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    padding: 16px 14px 40px;
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+  header { text-align: center; margin-bottom: 18px; }
+  header h1 { font-size: 22px; font-weight: 800; }
+  header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+  }
+
+  .name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .name-input {
+    flex: 1; font-size: 20px; font-weight: 700; color: var(--text);
+    background: transparent; border: none; border-bottom: 2px dashed transparent;
+    padding: 2px 0; font-family: inherit;
+  }
+  .name-input:focus { outline: none; border-bottom-color: var(--accent); }
+  .edit-hint { font-size: 11px; color: var(--muted); }
+
+  .interval-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; color: var(--muted); margin-bottom: 14px;
+  }
+  .interval-row input {
+    width: 58px; font-size: 15px; font-weight: 700; text-align: center;
+    padding: 6px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--bg); color: var(--text); font-family: inherit;
+  }
+
+  .status {
+    border-radius: 14px; padding: 14px; text-align: center; margin-bottom: 14px;
+  }
+  .status.ok  { background: var(--green-bg); }
+  .status.wait{ background: var(--red-bg); }
+  .status .big { font-size: 20px; font-weight: 800; }
+  .status.ok .big  { color: var(--green); }
+  .status.wait .big{ color: var(--red); }
+  .status .sub { font-size: 13px; color: var(--muted); margin-top: 5px; }
+  .status .last { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  .btn-row { display: flex; gap: 10px; }
+  button {
+    font-family: inherit; cursor: pointer; border: none; border-radius: 12px;
+    font-weight: 700; transition: transform .05s, opacity .2s;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-primary {
+    flex: 2; background: var(--accent); color: #fff; font-size: 16px; padding: 15px;
+  }
+  .btn-secondary {
+    flex: 1; background: var(--bg); color: var(--text);
+    border: 1px solid var(--line); font-size: 14px; padding: 15px 8px;
+  }
+
+  .manual { display: none; margin-top: 12px; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .manual.show { display: flex; }
+  .manual input[type=time] {
+    font-size: 16px; padding: 9px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--bg); color: var(--text); font-family: inherit;
+  }
+  .manual button { padding: 9px 14px; font-size: 14px; }
+  .manual .save { background: var(--green); color: #fff; }
+  .manual .cancel { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+
+  .log { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .log h3 { font-size: 13px; color: var(--muted); margin-bottom: 8px; font-weight: 700; }
+  .log ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .log li {
+    font-size: 13px; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .log li button {
+    background: transparent; color: var(--red); font-size: 15px; line-height: 1;
+    padding: 0; width: 16px; height: 16px;
+  }
+  .log .empty { font-size: 13px; color: var(--muted); }
+
+  footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💊 מעקב תרופות</h1>
+  <p>מתי ניתנה, ומתי מותר לתת שוב</p>
+</header>
+
+<div id="app"></div>
+
+<footer>
+  הנתונים נשמרים במכשיר הזה בלבד.<br>
+  אפשר להוסיף למסך הבית: שיתוף ← "הוסף למסך הבית".
+</footer>
+
+<script>
+"use strict";
+
+const STORAGE_KEY = "medTracker.v1";
+
+const DEFAULT_MEDS = [
+  { id: "med1", name: "נורופן",  intervalHours: 6, doses: [] },
+  { id: "med2", name: "אקמול",   intervalHours: 6, doses: [] }
+];
+
+// ---------- data ----------
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_MEDS);
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data) || data.length === 0) return structuredClone(DEFAULT_MEDS);
+    // sanitize
+    return data.map((m, i) => ({
+      id: m.id || "med" + (i + 1),
+      name: typeof m.name === "string" ? m.name : "תרופה",
+      intervalHours: Number(m.intervalHours) > 0 ? Number(m.intervalHours) : 6,
+      doses: Array.isArray(m.doses) ? m.doses.filter(t => Number.isFinite(t)) : []
+    }));
+  } catch (e) {
+    return structuredClone(DEFAULT_MEDS);
+  }
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(meds)); } catch (e) {}
+}
+
+let meds = load();
+
+// ---------- helpers ----------
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+}
+
+function isSameDay(ts, ref) {
+  const a = new Date(ts), b = new Date(ref);
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function lastDose(med) {
+  if (!med.doses.length) return null;
+  return Math.max(...med.doses);
+}
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+
+function fmtCountdown(ms) {
+  const totalMin = Math.ceil(ms / 60000);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h > 0) return `${h}:${pad2(m)} שעות`;
+  return `${m} דק'`;
+}
+
+// build a timestamp today at HH:MM from a "HH:MM" string; if it's in the future, treat as yesterday
+function timeStrToTs(str) {
+  if (!str) return null;
+  const [h, m] = str.split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1); // future -> assume earlier today/yesterday
+  return d.getTime();
+}
+
+// ---------- actions ----------
+function giveNow(id) {
+  const med = meds.find(m => m.id === id);
+  med.doses.push(Date.now());
+  save();
+  render();
+}
+
+function giveAt(id, timeStr) {
+  const ts = timeStrToTs(timeStr);
+  if (ts === null) return;
+  const med = meds.find(m => m.id === id);
+  med.doses.push(ts);
+  save();
+  render();
+}
+
+function removeDose(id, ts) {
+  const med = meds.find(m => m.id === id);
+  med.doses = med.doses.filter(t => t !== ts);
+  save();
+  render();
+}
+
+function setName(id, name) {
+  const med = meds.find(m => m.id === id);
+  med.name = name.trim() || "תרופה";
+  save();
+}
+
+function setInterval_(id, val) {
+  const med = meds.find(m => m.id === id);
+  const n = Number(val);
+  med.intervalHours = n > 0 ? n : med.intervalHours;
+  save();
+  render();
+}
+
+// ---------- render ----------
+const app = document.getElementById("app");
+
+function render() {
+  app.innerHTML = "";
+  const now = Date.now();
+
+  meds.forEach(med => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const last = lastDose(med);
+    const nextTs = last !== null ? last + med.intervalHours * 3600000 : null;
+    const canGive = last === null || now >= nextTs;
+
+    // name
+    const nameRow = document.createElement("div");
+    nameRow.className = "name-row";
+    const nameInput = document.createElement("input");
+    nameInput.className = "name-input";
+    nameInput.value = med.name;
+    nameInput.setAttribute("aria-label", "שם התרופה");
+    nameInput.addEventListener("change", e => setName(med.id, e.target.value));
+    const hint = document.createElement("span");
+    hint.className = "edit-hint";
+    hint.textContent = "✏️";
+    nameRow.append(nameInput, hint);
+    card.append(nameRow);
+
+    // interval
+    const intRow = document.createElement("div");
+    intRow.className = "interval-row";
+    const intLabelA = document.createElement("span");
+    intLabelA.textContent = "מרווח מינימלי:";
+    const intInput = document.createElement("input");
+    intInput.type = "number";
+    intInput.min = "0.5";
+    intInput.step = "0.5";
+    intInput.value = med.intervalHours;
+    intInput.inputMode = "decimal";
+    intInput.setAttribute("aria-label", "מרווח בשעות");
+    intInput.addEventListener("change", e => setInterval_(med.id, e.target.value));
+    const intLabelB = document.createElement("span");
+    intLabelB.textContent = "שעות";
+    intRow.append(intLabelA, intInput, intLabelB);
+    card.append(intRow);
+
+    // status
+    const status = document.createElement("div");
+    status.className = "status " + (canGive ? "ok" : "wait");
+    const big = document.createElement("div");
+    big.className = "big";
+    const sub = document.createElement("div");
+    sub.className = "sub";
+
+    if (last === null) {
+      big.textContent = "עדיין לא ניתנה היום";
+      sub.textContent = "לחצו \"נתתי עכשיו\" בפעם הראשונה";
+    } else if (canGive) {
+      big.textContent = "✅ מותר לתת עכשיו";
+      sub.textContent = "עבר הזמן המינימלי מהמנה האחרונה";
+    } else {
+      big.textContent = "⏳ מותר בעוד " + fmtCountdown(nextTs - now);
+      sub.textContent = "כלומר בשעה " + fmtTime(nextTs);
+    }
+    status.append(big, sub);
+
+    if (last !== null) {
+      const lastLine = document.createElement("div");
+      lastLine.className = "last";
+      lastLine.textContent = "מנה אחרונה ניתנה בשעה " + fmtTime(last);
+      status.append(lastLine);
+    }
+    card.append(status);
+
+    // buttons
+    const btnRow = document.createElement("div");
+    btnRow.className = "btn-row";
+    const giveBtn = document.createElement("button");
+    giveBtn.className = "btn-primary";
+    giveBtn.textContent = "נתתי עכשיו";
+    giveBtn.addEventListener("click", () => giveNow(med.id));
+    const otherBtn = document.createElement("button");
+    otherBtn.className = "btn-secondary";
+    otherBtn.textContent = "שעה אחרת";
+    btnRow.append(giveBtn, otherBtn);
+    card.append(btnRow);
+
+    // manual time entry
+    const manual = document.createElement("div");
+    manual.className = "manual";
+    const timeInput = document.createElement("input");
+    timeInput.type = "time";
+    const nowD = new Date();
+    timeInput.value = pad2(nowD.getHours()) + ":" + pad2(nowD.getMinutes());
+    const saveBtn = document.createElement("button");
+    saveBtn.className = "save";
+    saveBtn.textContent = "שמור";
+    saveBtn.addEventListener("click", () => giveAt(med.id, timeInput.value));
+    const cancelBtn = document.createElement("button");
+    cancelBtn.className = "cancel";
+    cancelBtn.textContent = "ביטול";
+    cancelBtn.addEventListener("click", () => manual.classList.remove("show"));
+    manual.append(timeInput, saveBtn, cancelBtn);
+    otherBtn.addEventListener("click", () => manual.classList.toggle("show"));
+    card.append(manual);
+
+    // today's log
+    const todays = med.doses.filter(t => isSameDay(t, now)).sort((a, b) => a - b);
+    const log = document.createElement("div");
+    log.className = "log";
+    const logH = document.createElement("h3");
+    logH.textContent = "מנות שניתנו היום (" + todays.length + ")";
+    log.append(logH);
+    if (todays.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "עדיין אין מנות היום";
+      log.append(empty);
+    } else {
+      const ul = document.createElement("ul");
+      todays.forEach(ts => {
+        const li = document.createElement("li");
+        const t = document.createElement("span");
+        t.textContent = fmtTime(ts);
+        const del = document.createElement("button");
+        del.textContent = "×";
+        del.setAttribute("aria-label", "מחק מנה");
+        del.addEventListener("click", () => {
+          if (confirm("למחוק את המנה מ-" + fmtTime(ts) + "?")) removeDose(med.id, ts);
+        });
+        li.append(t, del);
+        ul.append(li);
+      });
+      log.append(ul);
+    }
+    card.append(log);
+
+    app.append(card);
+  });
+}
+
+render();
+// live-update countdowns every 30s
+setInterval(render, 30000);
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
